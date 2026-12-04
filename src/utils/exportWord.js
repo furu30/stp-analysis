@@ -379,7 +379,7 @@ export async function exportToWord(project) {
     const options = (swot.strategyOptions || []).filter(o => (o.text || '').trim());
     if (options.length > 0) {
       sections.push(heading('5.2 戦略オプション（クロスSWOT）', HeadingLevel.HEADING_2));
-      sections.push(para('4つの組み合わせ視点（S×O・S×T・W×O・W×T）から導き出した戦略オプションと評価。'));
+      sections.push(para('4つの組み合わせ視点（S×O・S×T・W×O・W×T）から導き出した戦略オプション。効果・実現性は第一印象の仮評価で、絞り込みは戦略決定ナビで行う。'));
       const typeMeta = {
         so: { label: '積極戦略（S×O）', color: '1E40AF' },
         st: { label: '差別化戦略（S×T）', color: '7C3AED' },
@@ -389,7 +389,7 @@ export async function exportToWord(project) {
       options.forEach((opt, idx) => {
         const meta = typeMeta[opt.type];
         const evalParts = [];
-        if (opt.effect) evalParts.push(`効果:${opt.effect}`);
+        if (opt.effect) evalParts.push(`仮評価 効果:${opt.effect}`);
         if (opt.feasibility) evalParts.push(`実現性:${opt.feasibility}`);
         sections.push(new Paragraph({
           children: [

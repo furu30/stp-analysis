@@ -368,10 +368,10 @@ function buildSwotSection(swot, step0) {
       wt: '防衛戦略（W×T）',
     };
     html += `<h2>5.2 戦略オプション（クロスSWOT）</h2>`;
-    html += `<p style="font-size:12px;color:#64748b;">4つの組み合わせ視点（S×O・S×T・W×O・W×T）から導き出した戦略オプションと評価。</p>`;
+    html += `<p style="font-size:12px;color:#64748b;">4つの組み合わせ視点（S×O・S×T・W×O・W×T）から導き出した戦略オプション。効果・実現性は第一印象の仮評価で、絞り込みは戦略決定ナビで行う。</p>`;
     strategyOptions.forEach((opt, idx) => {
       const evalParts = [];
-      if (opt.effect) evalParts.push(`効果:${escapeHtml(opt.effect)}`);
+      if (opt.effect) evalParts.push(`仮評価 効果:${escapeHtml(opt.effect)}`);
       if (opt.feasibility) evalParts.push(`実現性:${escapeHtml(opt.feasibility)}`);
       html += `
 <div class="cross-card cross-${opt.type || 'none'}">

@@ -5,7 +5,8 @@ import { exportToHtmlReport } from '../utils/exportHtml';
 import { exportToExcel } from '../utils/exportExcel';
 
 export default function ExportPage({ onBack }) {
-  const { project } = useProject();
+  const { project, saveToFile } = useProject();
+  const optionCount = (project.swot?.strategyOptions || []).filter(o => (o.text || '').trim()).length;
   const [exporting, setExporting] = useState('');
 
   const handleExport = async (type) => {
@@ -110,6 +111,27 @@ export default function ExportPage({ onBack }) {
             <li>・<strong>Excel</strong>：スコアやセグメントのデータを自社で再加工・更新したいとき。</li>
             <li>・<strong>HTML</strong>：ブラウザで表示。SVGグラフ付きでビジュアル確認や印刷／PDF化（ブラウザの「印刷→PDFとして保存」）に対応。</li>
           </ul>
+        </div>
+      </div>
+
+      {/* 次の工程：戦略決定ナビへの引き継ぎ */}
+      <div className="card mb-6 border-2 border-blue-200 bg-blue-50">
+        <h2 className="section-title mb-1">次の工程：戦略決定ナビで「決める」</h2>
+        <p className="text-sm text-gray-600 mb-3">
+          ここまでで出しきった戦略オプション（{optionCount}件）は、戦略決定ナビで共通5軸で採点し、1st・2nd・ベース戦略に絞り込みます。
+        </p>
+        <ol className="text-sm text-gray-700 space-y-1 mb-4 list-decimal pl-5">
+          <li>下の「分析データを保存（JSON）」でファイルを書き出す</li>
+          <li>戦略決定ナビのSTEP 1で「戦略コンパスから取り込む」を押し、そのファイルを選ぶ</li>
+        </ol>
+        <p className="text-xs text-gray-600 mb-4">
+          引き継がれるもの：戦略オプションと組み合わせ（S×O等）・会社名・メインターゲット・Top強み・重要度「高」のKBF・実現性の仮評価
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <button onClick={saveToFile} className="btn-primary">💾 分析データを保存（JSON）</button>
+          <a href="https://senryaku-kettei-navi.netlify.app/" target="_blank" rel="noopener noreferrer" className="btn-secondary">
+            戦略決定ナビを開く ↗
+          </a>
         </div>
       </div>
 

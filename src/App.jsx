@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { ProjectProvider, useProject } from './context/ProjectContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import Header from './components/Header';
+import SeriesBand from './components/SeriesBand';
 import StepNavigation from './components/StepNavigation';
 import SettingsModal from './components/SettingsModal';
 import ProjectListModal from './components/ProjectListModal';
@@ -65,15 +66,19 @@ function AppContent() {
 
   if (showLanding) {
     return (
+      <>
+      <SeriesBand current="compass" />
       <LandingPage onStart={() => {
         setShowLanding(false);
         localStorage.setItem('stp_landing_dismissed', '1');
       }} />
+      </>
     );
   }
 
   return (
     <div className={`min-h-screen flex flex-col ${theme === 'dark' ? 'bg-gray-900 text-gray-100' : ''}`}>
+      <SeriesBand current="compass" />
       <Header
         onOpenSettings={() => setShowSettings(true)}
         onOpenTutorial={() => goTo('tutorial')}

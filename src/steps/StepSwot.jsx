@@ -48,17 +48,6 @@ const TYPE_BADGE = {
 const EVAL_LEVELS = ['高', '中', '低'];
 const MIN_OPTIONS = 5; // 戦略オプションの初期表示数
 
-// 効果×実現性から優先度を算出（両方入力時のみ）
-function calcPriority(effect, feasibility) {
-  const score = { '高': 3, '中': 2, '低': 1 };
-  if (!score[effect] || !score[feasibility]) return null;
-  const total = score[effect] + score[feasibility];
-  if (total >= 6) return { label: '◎ 最優先', cls: 'bg-red-500 text-white' };
-  if (total >= 5) return { label: '○ 優先', cls: 'bg-orange-400 text-white' };
-  if (total >= 4) return { label: '△ 検討', cls: 'bg-yellow-400 text-gray-800' };
-  return { label: '▽ 保留', cls: 'bg-gray-300 text-gray-600' };
-}
-
 const colorMap = {
   blue: { bg: 'bg-blue-50', border: 'border-blue-200', header: 'bg-blue-500', tag: 'bg-blue-100 text-blue-700', hoverBg: 'hover:bg-blue-100' },
   red: { bg: 'bg-red-50', border: 'border-red-200', header: 'bg-red-500', tag: 'bg-red-100 text-red-700', hoverBg: 'hover:bg-red-100' },
@@ -312,14 +301,13 @@ export default function StepSwot({ onNext, onBack, initialShowCross = false }) {
               ))}
             </div>
             <p className="text-[10px] text-gray-400 mt-2">
-              この4視点をヒントに「自社に合う戦略」をオプションとして挙げ、各オプションがどの組み合わせから生まれたかを選択してください。最後に効果・実現性で評価し、優先順位を付けます。
+              この4視点をヒントに「自社に合う戦略」をオプションとして挙げ、各オプションがどの組み合わせから生まれたかを選択してください。効果・実現性は第一印象のメモ（仮評価）です。ここでは順位を付けず、候補を出しきることに集中してください。絞り込みと優先順位づけは戦略決定ナビで行い、実現性はナビの採点の初期値として引き継がれます。
             </p>
           </div>
 
           {/* 戦略オプション入力 */}
           <div className="space-y-3">
             {getOptions().map((opt, idx) => {
-              const priority = calcPriority(opt.effect, opt.feasibility);
               return (
                 <div key={opt.id || idx} className="border border-gray-200 rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -340,9 +328,6 @@ export default function StepSwot({ onNext, onBack, initialShowCross = false }) {
                       </span>
                     )}
                     <div className="flex-1" />
-                    {priority && (
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${priority.cls}`}>{priority.label}</span>
-                    )}
                     <button
                       onClick={() => removeOption(idx)}
                       className="text-gray-300 hover:text-red-500 text-sm cursor-pointer shrink-0"
@@ -358,7 +343,7 @@ export default function StepSwot({ onNext, onBack, initialShowCross = false }) {
                   />
                   {/* オプション評価 */}
                   <div className="flex items-center gap-4 mt-2">
-                    <span className="text-[11px] font-bold text-gray-500">評価:</span>
+                    <span className="text-[11px] font-bold text-gray-500">仮評価（第一印象）:</span>
                     {[['effect', '効果（成果の大きさ）'], ['feasibility', '実現性（実行しやすさ）']].map(([field, label]) => (
                       <div key={field} className="flex items-center gap-1.5">
                         <span className="text-[11px] text-gray-500">{label}</span>
