@@ -3,9 +3,9 @@ import { useProject } from '../context/ProjectContext';
 import AIResearchModal from '../components/AIResearchModal';
 import HelpTip from '../components/HelpTip';
 import { INDUSTRY_TEMPLATES, createFromTemplate } from '../data/industryTemplates';
-import { DEMO_LIST, createDemoProject, createDemoProjectFuji, createDemoProjectBakery } from '../data/demoData';
+import { DEMO_LIST, createDemoProject, createDemoProjectFuji, createDemoProjectBakery, createDemoProjectSample } from '../data/demoData';
 
-const DEMO_FACTORIES = { createDemoProject, createDemoProjectFuji, createDemoProjectBakery };
+const DEMO_FACTORIES = { createDemoProject, createDemoProjectFuji, createDemoProjectBakery, createDemoProjectSample };
 
 export default function ProjectSettings({ onNext, onNavigate }) {
   const { project, dispatch } = useProject();

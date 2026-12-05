@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { useProject } from '../context/ProjectContext';
 import HelpTip from '../components/HelpTip';
 import AIPromptModal from '../components/AIPromptModal';
+import { FinanceSwotCandidates, FinanceDirections, FinanceTag } from '../components/FinanceFromFile';
 
 const QUADRANTS = [
   {
@@ -59,7 +60,7 @@ const MIN_ROWS = 3; // 各象限の最小行数
 const MAX_ROWS = 7; // 各象限の最大項目数
 
 export default function StepSwot({ onNext, onBack, initialShowCross = false }) {
-  const { project, dispatch } = useProject();
+  const { project, dispatch, financeFromFile } = useProject();
   const swot = project.swot || { strengths: [], weaknesses: [], opportunities: [], threats: [], strategyOptions: [] };
   const [showCross, setShowCross] = useState(initialShowCross);
   // プロンプト配布方式のAIモーダル（課題M-01）。{ type, data } を持つと開く
@@ -168,6 +169,20 @@ export default function StepSwot({ onNext, onBack, initialShowCross = false }) {
     }
     updateList(key, current);
   };
+
+  // 財務コンパスの候補をSWOTに入れる。どの候補から採ったかを swot.fromFinance（文 → 候補ID）に残し、
+  // 戦略ファイルの compass 欄で source: 'finance' として次の工程に伝える
+  const fromFinance = swot.fromFinance || {};
+  const adoptFinance = (key, cand) => {
+    const current = [...getItems(key)];
+    if (current.includes(cand.text)) return;
+    const emptyIdx = current.findIndex(v => !v);
+    if (emptyIdx >= 0) current[emptyIdx] = cand.text;
+    else if (current.length < MAX_ROWS) current.push(cand.text);
+    else { alert(`この欄は最大${MAX_ROWS}項目です。不要な項目を消してから追加してください。`); return; }
+    dispatch({ type: 'UPDATE_SWOT', payload: { [key]: current, fromFinance: { ...fromFinance, [cand.text]: cand.id } } });
+  };
+  const adoptedTexts = new Set([...(getItems('strengths') || []), ...(getItems('weaknesses') || [])].filter(Boolean));
 
   // 弱み・機会・脅威: プロンプトを組み立ててモーダルを開く
   const openSwotPrompt = useCallback(() => {
@@ -287,6 +302,8 @@ export default function StepSwot({ onNext, onBack, initialShowCross = false }) {
             ))}
           </div>
 
+          {financeFromFile && <FinanceDirections handoff={financeFromFile.handoff} />}
+
           {/* 考える視点（ヒントカード）: 入力枠ではなく発想のガイド */}
           <div className="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-xl">
             <p className="text-xs font-bold text-gray-600 mb-2">
@@ -398,6 +415,15 @@ export default function StepSwot({ onNext, onBack, initialShowCross = false }) {
           </button>
         </div>
 
+        {financeFromFile && (
+          <FinanceSwotCandidates
+            handoff={financeFromFile.handoff}
+            updatedAt={financeFromFile.updatedAt}
+            adoptedTexts={adoptedTexts}
+            onAdopt={adoptFinance}
+          />
+        )}
+
         {/* Step3の競合比較からの強みサジェスト */}
         {advantageAxes.length > 0 && (
           <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
@@ -465,6 +491,7 @@ export default function StepSwot({ onNext, onBack, initialShowCross = false }) {
                   {items.map((item, idx) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="text-[10px] text-gray-300 w-4 text-right shrink-0">{idx + 1}</span>
+                      {item && Object.prototype.hasOwnProperty.call(fromFinance, item) && <FinanceTag />}
                       <input
                         type="text"
                         className="input-field text-sm flex-1 py-1"

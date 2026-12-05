@@ -1,10 +1,37 @@
-import { createContext, useContext, useReducer, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useReducer, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createInitialProject, DEFAULT_TARGETING_AXES } from '../data/defaultData';
+import {
+  isSenryakuFile, checkSenryakuVersion, writeSenryakuSection, senryakuStaleSections,
+  senryakuCompanyConflict, senryakuFileName, senryakuHandoff, stringifySenryakuFile, senryakuShortTime, SENRYAKU_SAVE_NOTICE,
+} from '../utils/senryakuFile';
+import { buildCompassHandoff, compassCompanyInfo, projectFromSenryakuCompany, COMPASS_APP_VERSION } from '../utils/senryakuHandoff';
 
 const ProjectContext = createContext(null);
 const STORAGE_KEY = 'stpAnalysisProject_v1';
 const HISTORY_KEY = 'stpAnalysisProjects_v1'; // プロジェクト一覧
 const MAX_UNDO = 30;
+// 読み込んだ戦略ファイル（3ツール共通JSON）を丸ごと保持する。他ツールの欄をそのまま書き戻すため
+const SENRYAKU_FILE_KEY = 'stpSenryakuFile_v1';
+
+function loadSenryakuFileFromStorage() {
+  try {
+    const raw = localStorage.getItem(SENRYAKU_FILE_KEY);
+    const d = raw ? JSON.parse(raw) : null;
+    return isSenryakuFile(d) ? d : null;
+  } catch { return null; }
+}
+function storeSenryakuFile(file) {
+  try {
+    if (file) localStorage.setItem(SENRYAKU_FILE_KEY, JSON.stringify(file));
+    else localStorage.removeItem(SENRYAKU_FILE_KEY);
+  } catch { /* 容量超過などは無視（ファイル側に保存済み） */ }
+}
+
+/** 読み込んだプロジェクトに作業内容があるか（空のプロジェクトを上書き確認の対象にしない） */
+function hasWork(p) {
+  if (!p) return false;
+  return !!((p.settings?.companyName || '').trim() || (p.step0?.top5 || []).length || (p.swot?.strategyOptions || []).length || (p.step2?.candidates || []).length);
+}
 
 /** 古いデータ構造を最新に移行 */
 function migrateProject(data) {
@@ -233,6 +260,94 @@ export function ProjectProvider({ children }) {
     URL.revokeObjectURL(a.href);
   }, [project]);
 
+  const [senryakuFile, setSenryakuFileState] = useState(loadSenryakuFileFromStorage);
+  const setSenryakuFile = useCallback((f) => { setSenryakuFileState(f); storeSenryakuFile(f); }, []);
+
+  /**
+   * 戦略ファイルに入っている財務コンパスの財務サマリー（finance.handoff）。
+   * 会社名が食い違うときは、別の会社の数字を見せないよう null にする。
+   */
+  const financeFromFile = useMemo(() => {
+    if (!senryakuFile || senryakuCompanyConflict(senryakuFile, project.settings.companyName)) return null;
+    const handoff = senryakuHandoff(senryakuFile, 'finance');
+    if (!handoff) return null;
+    return { handoff, updatedAt: senryakuShortTime(senryakuFile.finance?.updatedAt) };
+  }, [senryakuFile, project.settings.companyName]);
+
+  /** 戦略ファイルとして保存（compass欄を書き足す。仕様書 §5-1） */
+  const saveSenryakuFile = useCallback(() => {
+    let base = senryakuFile;
+    if (base) {
+      const v = checkSenryakuVersion(base);
+      if (!v.writable) { alert(v.message); return; }
+      const localName = project.settings.companyName;
+      if (senryakuCompanyConflict(base, localName)
+        && !window.confirm(`開いている戦略ファイルの会社名は「${base.company.name}」ですが、この画面の会社名は「${localName}」です。\nこのファイルに書き足してよろしいですか？（キャンセルすると、新しい戦略ファイルとして保存します）`)) {
+        base = null;
+      }
+    }
+    let file;
+    try {
+      file = writeSenryakuSection(base, {
+        tool: 'senryaku-compass',
+        toolVersion: COMPASS_APP_VERSION,
+        handoff: buildCompassHandoff(project),
+        data: JSON.parse(JSON.stringify(project)),
+        company: compassCompanyInfo(project),
+      });
+    } catch (e) {
+      alert(`戦略ファイルを作れませんでした：${e.message}`);
+      return;
+    }
+    const blob = new Blob([stringifySenryakuFile(file)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = senryakuFileName(file.company.name);
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setSenryakuFile(file);
+    setTimeout(() => alert(`戦略ファイルを保存しました（第${file.revision}版）。\n${SENRYAKU_SAVE_NOTICE}`), 50);
+  }, [project, senryakuFile, setSenryakuFile]);
+
+  /** 戦略ファイルを開く（仕様書 §5-2） */
+  const openSenryakuFile = useCallback((d) => {
+    const v = checkSenryakuVersion(d);
+    if (!v.readable) { alert(v.message); return; }
+    const msgs = [];
+    if (v.message) msgs.push(v.message);
+    const own = d.compass;
+    if (own && own.data && own.data.settings && own.data.step0) {
+      const incoming = migrateProject(JSON.parse(JSON.stringify(own.data)));
+      const localName = project.settings.companyName;
+      let restore = true;
+      if (hasWork(project) && senryakuCompanyConflict(d, localName)) {
+        if (!window.confirm(`いまの画面の「${localName}」を、戦略ファイルの「${d.company.name}」で置き換えます。よろしいですか？\n（いまの内容が必要なら、先に「保存」で書き出してください）`)) return;
+      } else if (hasWork(project) && JSON.stringify(project) !== JSON.stringify(own.data)) {
+        restore = window.confirm('この会社の作業データが、すでに画面にあります。\n［OK］戦略ファイルに記録された戦略コンパスの内容で開く\n［キャンセル］画面の内容を残し、ほかの工程（財務コンパス）の情報だけ取り込む');
+      }
+      if (restore) {
+        dispatch({ type: 'SET_PROJECT', payload: incoming });
+        msgs.push(`戦略コンパスの記録を復元しました（${senryakuShortTime(own.updatedAt)} 保存分）。`);
+      } else {
+        msgs.push('画面の内容をそのまま使います（戦略ファイルの戦略コンパスの記録は読み込んでいません）。');
+      }
+    } else if (hasWork(project) && !senryakuCompanyConflict(d, project.settings.companyName)) {
+      // 戦略コンパスの記録がないファイルでも、同じ会社の作業が画面にあればそれを使う
+      msgs.push('戦略ファイルに戦略コンパスの記録はまだありません。画面の内容をそのまま使います。');
+    } else {
+      if (hasWork(project) && !window.confirm(`戦略ファイル（${d.company?.name || '会社名なし'}）に、戦略コンパスの記録はまだありません。\n新しいプロジェクトとして始めます（会社名などを引き継ぎます）。いまの画面の内容は置き換わります。よろしいですか？`)) return;
+      dispatch({ type: 'SET_PROJECT', payload: projectFromSenryakuCompany(d) });
+      msgs.push('新しいプロジェクトとして始めます。会社名などを戦略ファイルから引き継ぎました。');
+    }
+    const stale = senryakuStaleSections(d, 'senryaku-compass');
+    if (d.finance && stale.some(x => x.section === 'finance')) {
+      msgs.push(`財務コンパスの記録があります（${senryakuShortTime(d.finance.updatedAt)} 保存分）。`);
+    }
+    msgs.push('作業のあと「戦略ファイルで保存」すると、このファイルに書き足されます。');
+    setSenryakuFile(d);
+    alert(msgs.join('\n'));
+  }, [project, setSenryakuFile]);
+
   const loadFromFile = useCallback(() => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -244,6 +359,8 @@ export function ProjectProvider({ children }) {
       reader.onload = (ev) => {
         try {
           const data = JSON.parse(ev.target.result);
+          // 3ツール共通の戦略ファイル
+          if (isSenryakuFile(data)) { openSenryakuFile(data); return; }
           // 本アプリのプロジェクトファイルかを最低限確認し、旧形式は最新構造に移行
           if (!data || typeof data !== 'object' || !data.settings || !data.step0) {
             alert('このファイルは戦略コンパス（旧STP分析アプリ）のプロジェクトファイル（.stp.json）ではないようです。');
@@ -257,7 +374,7 @@ export function ProjectProvider({ children }) {
       reader.readAsText(file);
     };
     input.click();
-  }, []);
+  }, [openSenryakuFile]);
 
   // プロジェクト一覧管理
   const saveProjectToList = useCallback(() => {
@@ -339,6 +456,7 @@ export function ProjectProvider({ children }) {
     <ProjectContext.Provider value={{
       project, dispatch,
       saveToFile, loadFromFile,
+      senryakuFile, saveSenryakuFile, financeFromFile,
       undo, redo, canUndo, canRedo,
       lastSaved, saveError,
       saveProjectToList, loadProjectFromList, deleteProjectFromList, getProjectList, duplicateProject,

@@ -1,18 +1,19 @@
 import { useState, useRef, useEffect } from 'react';
 import { useProject } from '../context/ProjectContext';
-import { DEMO_LIST, createDemoProject, createDemoProjectFuji, createDemoProjectBakery } from '../data/demoData';
+import { DEMO_LIST, createDemoProject, createDemoProjectFuji, createDemoProjectBakery, createDemoProjectSample } from '../data/demoData';
 
 const DEMO_FACTORIES = {
   createDemoProject,
   createDemoProjectFuji,
   createDemoProjectBakery,
+  createDemoProjectSample,
 };
 
 // モニター向けフィードバックフォーム（GoogleフォームのURLをここに設定。空文字ならボタン非表示）
 const FEEDBACK_FORM_URL = 'https://forms.gle/HZg5KMz2MhtQR4ZB8';
 
 export default function Header({ onOpenSettings, onOpenTutorial, onReset, onOpenProjectList }) {
-  const { project, dispatch, saveToFile, loadFromFile, undo, redo, canUndo, canRedo, lastSaved, saveError } = useProject();
+  const { project, dispatch, saveToFile, loadFromFile, saveSenryakuFile, undo, redo, canUndo, canRedo, lastSaved, saveError } = useProject();
   const [showDemoMenu, setShowDemoMenu] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const menuRef = useRef(null);
@@ -122,7 +123,10 @@ export default function Header({ onOpenSettings, onOpenTutorial, onReset, onOpen
           <button onClick={saveToFile} className="btn btn-sm bg-white/20 text-white hover:bg-white/30 border-0">
             💾 保存
           </button>
-          <button onClick={loadFromFile} className="btn btn-sm bg-white/20 text-white hover:bg-white/30 border-0">
+          <button onClick={saveSenryakuFile} title="財務コンパス・戦略決定ナビと共通の「戦略ファイル」に、この分析を書き足して保存します" className="btn btn-sm bg-white/20 text-white hover:bg-white/30 border-0">
+            🧭 戦略ファイル
+          </button>
+          <button onClick={loadFromFile} title="戦略コンパスの保存データ（.stp.json）と戦略ファイルを開けます" className="btn btn-sm bg-white/20 text-white hover:bg-white/30 border-0">
             📂 開く
           </button>
           <button onClick={onOpenSettings} className="btn btn-sm bg-white/20 text-white hover:bg-white/30 border-0">

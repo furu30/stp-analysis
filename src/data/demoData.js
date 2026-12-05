@@ -1,5 +1,10 @@
+import { createDemoProjectSample } from './demoDataSample';
+
+export { createDemoProjectSample };
+
 /** 利用可能なデモデータ一覧 */
 export const DEMO_LIST = [
+  { id: 'sample', label: 'サンプル製造株式会社（精密部品の一貫加工・BtoB）※3ツール通しデモ', factory: 'createDemoProjectSample' },
   { id: 'seimitsu', label: 'A精密工業（切削工具・BtoB）', factory: 'createDemoProject' },
   { id: 'fuji', label: 'B木工製作所（木工家具・BtoB）', factory: 'createDemoProjectFuji' },
   { id: 'bakery', label: 'Cベーカリー（パン製造直売・BtoC）', factory: 'createDemoProjectBakery' },

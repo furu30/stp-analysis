@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useProject } from '../context/ProjectContext';
 import HelpTip from '../components/HelpTip';
+import { FinanceReferenceLine } from '../components/FinanceFromFile';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
 } from 'recharts';
@@ -48,7 +49,7 @@ function StrengthsReferencePanel({ top5, companyName }) {
 }
 
 export default function Step2Targeting({ onNext, onBack, onSkipStep3 }) {
-  const { project, dispatch } = useProject();
+  const { project, dispatch, financeFromFile } = useProject();
   const step2 = project.step2;
   // 常にフェーズ1から表示し、全体の流れを把握してもらう
   const [phase, setPhase] = useState(1);
@@ -314,6 +315,8 @@ export default function Step2Targeting({ onNext, onBack, onSkipStep3 }) {
               <p className="text-xs text-gray-400 mt-1">各ターゲット候補を6つの評価軸で1〜5点で採点してください。</p>
             </div>
           </div>
+
+          {financeFromFile && <FinanceReferenceLine handoff={financeFromFile.handoff} />}
 
           {/* 重みの説明 */}
           <div className="flex items-center gap-3 mb-3 text-xs text-gray-400">
