@@ -52,7 +52,8 @@ export function buildCompassHandoff(project) {
       .filter((c) => tg[c.id]?.label === label && str(c.name))
       .map((c) => ({ id: String(c.id), name: str(c.name), reason: str(tg[c.id]?.reason) }));
 
-  const kbf = (project.step3?.kbf || [])
+  // ポジショニングを「作成しない」にした場合はKBFも渡さない
+  const kbf = (project.step3?.skipped ? [] : (project.step3?.kbf || []))
     .filter((k) => str(k.name))
     .map((k) => ({ name: str(k.name), importance: ['high', 'medium', 'low'].includes(k.importance) ? k.importance : 'medium' }));
 

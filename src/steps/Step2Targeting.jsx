@@ -490,7 +490,7 @@ export default function Step2Targeting({ onNext, onBack, onSkipStep3 }) {
                 onClick={onSkipStep3}
                 className="btn-secondary"
               >
-                ポジショニングをスキップ →
+                ポジショニングは作成しない →
               </button>
               <div className="flex flex-col items-end gap-1">
                 <button

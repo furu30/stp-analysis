@@ -6,7 +6,7 @@ const TOP_MIN = 5; // 強み選定の推奨数
 const TOP_MAX = 7; // 強み選定の最大数
 
 const STATUS_OPTIONS = [
-  { value: 'communicated', label: '伝達できている', color: 'bg-green-100 text-green-700' },
+  { value: 'communicated', label: 'アピールできている', color: 'bg-green-100 text-green-700' },
   { value: 'issue', label: '課題あり', color: 'bg-yellow-100 text-yellow-700' },
   { value: 'none', label: '未対応', color: 'bg-gray-100 text-gray-500' },
 ];
@@ -253,8 +253,8 @@ export default function Step0Strengths({ onNext, onSkip }) {
                   <tr className="border-b-2 border-gray-200">
                     <th className="text-left py-2 px-2 w-32">項目名</th>
                     <th className="text-left py-2 px-2">当社の強み</th>
-                    <th className="text-left py-2 px-2">顧客への伝達</th>
-                    <th className="text-center py-2 px-2 w-28">伝達状況</th>
+                    <th className="text-left py-2 px-2">顧客へのアピール</th>
+                    <th className="text-center py-2 px-2 w-28">アピール状況</th>
                     <th className="text-center py-2 px-2 w-20">強み★</th>
                     <th className="text-center py-2 px-2 w-12"></th>
                   </tr>

@@ -33,17 +33,42 @@ function renderPosNumberLabel(props) {
   );
 }
 
-export default function Step3Positioning({ onNext, onBack, onSkipToExport, onUnskip }) {
+/**
+ * ポジショニング（P）を作成するかどうかの選択。
+ * 下請け企業などで競合がはっきりしない場合は「作成しない」を選べる。
+ * 作成しない場合、Word・HTML・Excelの報告書にポジショニングの項目を載せない（項目番号も詰める）。
+ * 入力済みの内容は消さないので、あとで「作成する」に戻せば元に戻る。
+ */
+export function PositioningChoice({ skipped, onChange }) {
+  const btn = (active) =>
+    `flex-1 text-left rounded-lg border-2 px-4 py-3 transition-colors ${
+      active ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:border-gray-300'
+    }`;
+  return (
+    <div className="card mb-4">
+      <h3 className="text-base font-bold text-gray-700 mb-1">ポジショニング（P）を作成しますか？</h3>
+      <p className="text-xs text-gray-500 mb-3">
+        下請け企業などで競合がうまく挙がらない場合は「作成しない」を選べます。作成しない場合、報告書（Word・HTML・Excel）にポジショニングの項目は載りません。
+      </p>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <button type="button" className={btn(!skipped)} onClick={() => onChange(false)}>
+          <div className="font-bold text-sm text-gray-800">{!skipped ? '● ' : '○ '}作成する</div>
+          <div className="text-xs text-gray-500 mt-1">KBF・競合比較・ポジショニングマップを作り、報告書に載せる</div>
+        </button>
+        <button type="button" className={btn(skipped)} onClick={() => onChange(true)}>
+          <div className="font-bold text-sm text-gray-800">{skipped ? '● ' : '○ '}作成しない</div>
+          <div className="text-xs text-gray-500 mt-1">報告書にポジショニングの項目を載せない（入力済みの内容は残ります）</div>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function Step3Positioning({ onNext, onBack }) {
   const { project, dispatch } = useProject();
   const step3 = project.step3;
   const [activeMapTab, setActiveMapTab] = useState('map1');
-
-  // ブレッドクラムから遷移してきた場合、skippedフラグを自動解除
-  useEffect(() => {
-    if (step3.skipped) {
-      onUnskip?.();
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setSkipped = (v) => dispatch({ type: 'UPDATE_STEP3', payload: { skipped: v } });
 
   const marketType = project.settings.marketType;
   const defaultAxes = marketType === 'btob' ? DEFAULT_POSITIONING_AXES_BTOB : DEFAULT_POSITIONING_AXES_BTOC;
@@ -174,21 +199,17 @@ export default function Step3Positioning({ onNext, onBack, onSkipToExport, onUns
 
   return (
     <div className="max-w-7xl mx-auto">
-      {/* Skip banner */}
-      <div className="card mb-4 bg-amber-50 border-amber-200">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm text-amber-800">
-            <span className="text-lg">💡</span>
-            <span>下請け企業などで競合設定が難しい場合は、このステップをスキップできます。</span>
-          </div>
-          <button
-            onClick={onSkipToExport}
-            className="btn-secondary btn-sm shrink-0"
-          >
-            スキップして出力へ →
-          </button>
+      {/* 作成する／作成しない の選択 */}
+      <PositioningChoice skipped={!!step3.skipped} onChange={setSkipped} />
+
+      {step3.skipped ? (
+        <div className="card mb-4 bg-gray-50 border-gray-200">
+          <p className="text-sm text-gray-700">
+            ポジショニングは<b>作成しない</b>設定です。報告書にはこの項目を載せず、項目番号も詰めて出力します。
+          </p>
+          <p className="text-xs text-gray-500 mt-1">作成する場合は、上で「作成する」を選んでください。</p>
         </div>
-      </div>
+      ) : (<>
 
       {/* ターゲット顧客＆KBF（購買決定要因） */}
       <div className="card mb-4">
@@ -604,9 +625,11 @@ export default function Step3Positioning({ onNext, onBack, onSkipToExport, onUns
         )}
       </div>
 
+      </>)}
+
       <div className="mt-6 flex justify-between">
         <button onClick={onBack} className="btn-secondary">← 前のステップ</button>
-        <button onClick={onNext} className="btn-primary">次へ：出力 →</button>
+        <button onClick={onNext} className="btn-primary">次へ：SWOT分析 →</button>
       </div>
     </div>
   );

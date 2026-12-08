@@ -3,9 +3,10 @@ import { useProject } from '../context/ProjectContext';
 import { exportToWord } from '../utils/exportWord';
 import { exportToHtmlReport } from '../utils/exportHtml';
 import { exportToExcel } from '../utils/exportExcel';
+import { PositioningChoice } from './Step3Positioning';
 
 export default function ExportPage({ onBack }) {
-  const { project, saveToFile, saveSenryakuFile, senryakuFile } = useProject();
+  const { project, dispatch, saveToFile, saveSenryakuFile, senryakuFile } = useProject();
   const optionCount = (project.swot?.strategyOptions || []).filter(o => (o.text || '').trim()).length;
   const [exporting, setExporting] = useState('');
 
@@ -29,24 +30,11 @@ export default function ExportPage({ onBack }) {
 
   return (
     <div className="max-w-4xl mx-auto">
-      {/* Step 3 skipped notice */}
-      {project.step3.skipped && (
-        <div className="card mb-6 bg-amber-50 border-amber-200">
-          <div className="flex items-center gap-3">
-            <span className="text-xl">ℹ️</span>
-            <div>
-              <p className="text-sm font-semibold text-amber-800">Step 3（ポジショニング）はスキップされました</p>
-              <p className="text-xs text-amber-700 mt-1">
-                出力にポジショニング分析セクションは含まれません。必要に応じて
-                <button onClick={onBack} className="text-primary underline cursor-pointer mx-1 font-bold">
-                  ポジショニングに戻って
-                </button>
-                入力できます。
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 報告書に載せる項目：ポジショニング（P）の記載を選ぶ */}
+      <PositioningChoice
+        skipped={!!project.step3.skipped}
+        onChange={(v) => dispatch({ type: 'UPDATE_STEP3', payload: { skipped: v } })}
+      />
 
       <div className="card mb-6">
         <h2 className="section-title">出力</h2>

@@ -1,9 +1,9 @@
 import { createInitialProject, DEFAULT_TARGETING_AXES } from './defaultData';
 
 /**
- * デモデータ：サンプル製造株式会社（3ツール通しデモ）
+ * デモデータ：D精機製作所（3ツール通しデモ）
  *
- * 財務コンパスのデモ（サンプル製造株式会社・R4〜R6年3月期）と同じ会社。
+ * 財務コンパスのデモ（D精機製作所・R4〜R6年3月期）と同じ会社。
  * 財務コンパス → 戦略コンパス → 戦略決定ナビ と1社を最後まで追えるように、
  * 決算の特徴（限界利益率は高いが、1人当たり加工高が人を増やした割合ほど伸びず、在庫が重い）と話をそろえてある。
  * 戦略オプションの id は、戦略決定ナビのデモ（compassOptionId）と対応している。変えるときは両方直すこと。
@@ -13,8 +13,8 @@ export function createDemoProjectSample() {
   const p = createInitialProject();
 
   p.settings = {
-    projectName: 'サンプル製造株式会社 戦略づくり',
-    companyName: 'サンプル製造株式会社',
+    projectName: 'D精機製作所 戦略づくり',
+    companyName: 'D精機製作所',
     marketType: 'btob',
     productService: '産業機械メーカー向け精密部品の切削・板金・溶接・小組立（一貫加工）',
     businessDescription:

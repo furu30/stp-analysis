@@ -167,7 +167,7 @@ export async function exportToWord(project) {
       }
       if (item.communication) {
         sections.push(
-          para('■ 顧客への伝達状況', { bold: true, color: '374151', size: 22, spacing: { before: 100, after: 60 } }),
+          para('■ 顧客へのアピール状況', { bold: true, color: '374151', size: 22, spacing: { before: 100, after: 60 } }),
           ...multiLine(item.communication),
         );
       }
@@ -278,12 +278,12 @@ export async function exportToWord(project) {
 
   sections.push(pageBreak());
 
-  // ===== 4. ポジショニング =====
+  // ===== 4. ポジショニング（「作成しない」を選んだ場合は項目ごと載せない） =====
+  const includePositioning = !!step3 && !step3.skipped;
+  if (includePositioning) {
   sections.push(heading('4. ポジショニング'));
 
-  if (step3?.skipped) {
-    sections.push(para('ポジショニング分析はスキップされました（下請け企業等で競合設定が難しい場合）。'));
-  } else if (step3) {
+  {
     // 4.1 KBF
     if ((step3.kbf || []).length > 0) {
       sections.push(heading('4.1 購買決定要因（KBF）', HeadingLevel.HEADING_2));
@@ -322,9 +322,11 @@ export async function exportToWord(project) {
 
   }
   sections.push(pageBreak());
+  }
 
-  // ===== 5. SWOT分析 =====
-  sections.push(heading('5. SWOT分析'));
+  // ===== SWOT分析（ポジショニングを載せない場合は4番に繰り上げ） =====
+  const swotNo = includePositioning ? 5 : 4;
+  sections.push(heading(`${swotNo}. SWOT分析`));
 
   if (swot && !swot.skipped) {
     const effectiveStrengths = (swot.strengths || []).filter(Boolean).length > 0
@@ -336,7 +338,7 @@ export async function exportToWord(project) {
 
     // 5.1 SWOT 2x2 grid
     if (effectiveStrengths.length + weaknesses.length + opportunities.length + threats.length > 0) {
-      sections.push(heading('5.1 SWOT 4象限', HeadingLevel.HEADING_2));
+      sections.push(heading(`${swotNo}.1 SWOT 4象限`, HeadingLevel.HEADING_2));
       const swotRows = [
         // 内部要因ヘッダー
         new TableRow({
@@ -378,7 +380,7 @@ export async function exportToWord(project) {
     // 5.2 戦略オプション（クロスSWOTの4視点から導出・評価）
     const options = (swot.strategyOptions || []).filter(o => (o.text || '').trim());
     if (options.length > 0) {
-      sections.push(heading('5.2 戦略オプション（クロスSWOT）', HeadingLevel.HEADING_2));
+      sections.push(heading(`${swotNo}.2 戦略オプション（クロスSWOT）`, HeadingLevel.HEADING_2));
       sections.push(para('4つの組み合わせ視点（S×O・S×T・W×O・W×T）から導き出した戦略オプション。効果・実現性は第一印象の仮評価で、絞り込みは戦略決定ナビで行う。'));
       const typeMeta = {
         so: { label: '積極戦略（S×O）', color: '1E40AF' },

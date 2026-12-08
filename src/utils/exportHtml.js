@@ -1,5 +1,8 @@
 export function exportToHtmlReport(project) {
   const { settings, step0, step1, step2, step3, swot } = project;
+  // ポジショニングを「作成しない」にした場合は、目次・本文から項目ごと外し、SWOTを4番に繰り上げる
+  const includePositioning = !!step3 && !step3.skipped;
+  const swotNo = includePositioning ? 5 : 4;
 
   const companies = step3?.skipped ? [] : [{ id: 'self', name: settings.companyName || '自社' }, ...(step3?.competitors || [])];
 
@@ -130,8 +133,8 @@ export function exportToHtmlReport(project) {
     <li><a href="#sec1">1. 自社の強み（バリューチェーン分析）</a></li>
     <li><a href="#sec2">2. セグメンテーション</a></li>
     <li><a href="#sec3">3. ターゲティング</a></li>
-    <li><a href="#sec4">4. ポジショニング</a></li>
-    <li><a href="#sec5">5. SWOT分析</a></li>
+    ${includePositioning ? '<li><a href="#sec4">4. ポジショニング</a></li>' : ''}
+    <li><a href="#sec5">${swotNo}. SWOT分析</a></li>
   </ol>
 </div>
 
@@ -162,7 +165,7 @@ ${step0.top5.map((item, idx) => `
   </div>
   ${item.strength ? `<div class="body"><div class="label">■ 強みの内容</div><div>${escapeHtml(item.strength)}</div></div>` : ''}
   ${item.reason ? `<div class="body"><div class="label">■ 重要理由（模倣困難性・希少性・顧客価値）</div><div>${escapeHtml(item.reason)}</div></div>` : ''}
-  ${item.communication ? `<div class="body"><div class="label">■ 顧客への伝達状況</div><div>${escapeHtml(item.communication)}</div></div>` : ''}
+  ${item.communication ? `<div class="body"><div class="label">■ 顧客へのアピール状況</div><div>${escapeHtml(item.communication)}</div></div>` : ''}
 </div>
 `).join('')}
 ` : '<p style="color:#94a3b8;">（Top強みが未選定です）</p>'}
@@ -192,12 +195,10 @@ ${step1.selectedAxes.map(axis => {
 ${buildTargetingSection(settings, step2)}
 
 
-<!-- 4. ポジショニング -->
+<!-- 4. ポジショニング（「作成しない」を選んだ場合は項目ごと載せない） -->
+${!includePositioning ? '' : `
 <div class="print-break"></div>
 <h1 id="sec4">4. ポジショニング</h1>
-${step3?.skipped ? `
-<p style="color:#92400e;background:#fffbeb;border:1px solid #fde68a;padding:15px;border-radius:8px;">ポジショニング分析はスキップされました（下請け企業等で競合設定が難しい場合）。</p>
-` : `
 ${(step3.kbf || []).length > 0 ? `
 <h2>4.1 購買決定要因（KBF）</h2>
 <table>
@@ -222,8 +223,8 @@ ${buildScoreTable(step3, companies)}
 
 <!-- 5. SWOT分析 -->
 <div class="print-break"></div>
-<h1 id="sec5">5. SWOT分析</h1>
-${buildSwotSection(swot, step0)}
+<h1 id="sec5">${swotNo}. SWOT分析</h1>
+${buildSwotSection(swot, step0, swotNo)}
 
 
 
@@ -322,7 +323,7 @@ ${selectedTargets.map(({ c, target }) => `
   return compTable + scoreTable + reasonsSection;
 }
 
-function buildSwotSection(swot, step0) {
+function buildSwotSection(swot, step0, swotNo = 5) {
   if (!swot || swot.skipped) {
     return '<p style="color:#94a3b8;">SWOT分析はスキップされました。</p>';
   }
@@ -338,7 +339,7 @@ function buildSwotSection(swot, step0) {
 
   if (effectiveStrengths.length + weaknesses.length + opportunities.length + threats.length > 0) {
     html += `
-<h2>5.1 SWOT 4象限</h2>
+<h2>${swotNo}.1 SWOT 4象限</h2>
 <div class="swot-grid">
   <div class="swot-cell swot-s">
     <h4>💪 強み (Strengths)</h4>
@@ -367,7 +368,7 @@ function buildSwotSection(swot, step0) {
       wo: '改善戦略（W×O）',
       wt: '防衛戦略（W×T）',
     };
-    html += `<h2>5.2 戦略オプション（クロスSWOT）</h2>`;
+    html += `<h2>${swotNo}.2 戦略オプション（クロスSWOT）</h2>`;
     html += `<p style="font-size:12px;color:#64748b;">4つの組み合わせ視点（S×O・S×T・W×O・W×T）から導き出した戦略オプション。効果・実現性は第一印象の仮評価で、絞り込みは戦略決定ナビで行う。</p>`;
     strategyOptions.forEach((opt, idx) => {
       const evalParts = [];

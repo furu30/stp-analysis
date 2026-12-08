@@ -21,14 +21,14 @@ function setColWidths(ws, widths) {
 /**
  * STP分析結果をExcel（4シート構成）で出力する
  * Sheet1: 強み棚卸 / Sheet2: セグメント一覧 / Sheet3: ターゲティング評価
- * Sheet4: ポジショニング評価
+ * Sheet4: ポジショニング評価（「作成しない」を選んだ場合は出さない）
  */
 export function exportToExcel(project) {
   const { settings, step0, step1, step2, step3 } = project;
   const wb = XLSX.utils.book_new();
 
   // ===== Sheet 1: 強み棚卸 =====
-  const s1 = [['カテゴリ', '項目', '当社の強み', '顧客への伝達', '伝達状況', '強み★']];
+  const s1 = [['カテゴリ', '項目', '当社の強み', '顧客へのアピール', 'アピール状況', '強み★']];
   (step0.categories || []).forEach(cat => {
     (cat.items || []).forEach(item => {
       if (!item.strength && !item.communication && !item.isStrengthFlag) return;
@@ -37,7 +37,7 @@ export function exportToExcel(project) {
         item.name || '',
         item.strength || '',
         item.communication || '',
-        item.communicationStatus === 'communicated' ? '伝達できている'
+        item.communicationStatus === 'communicated' ? 'アピールできている'
           : item.communicationStatus === 'issue' ? '課題あり'
           : item.communicationStatus === 'none' ? '未対応' : '',
         item.isStrengthFlag ? '★' : '',
@@ -90,10 +90,9 @@ export function exportToExcel(project) {
   XLSX.utils.book_append_sheet(wb, ws3, 'ターゲティング評価');
 
   // ===== Sheet 4: ポジショニング評価 =====
-  const s4 = [];
-  if (step3?.skipped) {
-    s4.push(['ポジショニング分析はスキップされました']);
-  } else {
+  // 「作成しない」を選んだ場合はシートごと出さない
+  if (step3 && !step3.skipped) {
+    const s4 = [];
     const pAxes = step3.axes || [];
     const companies = [{ id: 'self', name: settings.companyName || '自社' }, ...(step3.competitors || [])];
     s4.push(['企業', ...pAxes.map(a => a.name)]);
@@ -111,10 +110,10 @@ export function exportToExcel(project) {
         s4.push([k.name, k.importance === 'high' ? '高' : k.importance === 'medium' ? '中' : '低']);
       });
     }
+    const ws4 = XLSX.utils.aoa_to_sheet(s4);
+    setColWidths(ws4, [22, 14, 14, 14, 14, 14, 14]);
+    XLSX.utils.book_append_sheet(wb, ws4, 'ポジショニング評価');
   }
-  const ws4 = XLSX.utils.aoa_to_sheet(s4);
-  setColWidths(ws4, [22, 14, 14, 14, 14, 14, 14]);
-  XLSX.utils.book_append_sheet(wb, ws4, 'ポジショニング評価');
 
   const date = new Date().toLocaleDateString('ja-JP').replace(/\//g, '');
   XLSX.writeFile(wb, `${settings.projectName || 'STP分析'}_${date}.xlsx`);

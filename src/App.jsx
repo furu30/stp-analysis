@@ -119,11 +119,6 @@ function AppContent() {
           <Step3Positioning
             onNext={() => goTo('swot')}
             onBack={() => goTo('step2')}
-            onSkipToExport={() => {
-              dispatch({ type: 'UPDATE_STEP3', payload: { skipped: true } });
-              goTo('swot');
-            }}
-            onUnskip={() => dispatch({ type: 'UPDATE_STEP3', payload: { skipped: false } })}
           />
         )}
         {currentStep === 'swot' && (
